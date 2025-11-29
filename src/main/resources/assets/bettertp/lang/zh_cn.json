@@ -1,0 +1,6 @@
+{
+  "command.bettertp.fail.level": "无法获取目标世界",
+  "command.bettertp.success.entity": "已将 %s 传送到 %s 的安全位置",
+  "command.bettertp.success.position": "已将 %s 传送到安全位置 (%.2f, %.2f, %.2f)",
+  "command.bettertp.description": "传送到安全位置，不会卡在方块里"
+}

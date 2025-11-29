@@ -1,0 +1,6 @@
+{
+  "command.bettertp.fail.level": "Unable to get target world",
+  "command.bettertp.success.entity": "Teleported %s to safe position near %s",
+  "command.bettertp.success.position": "Teleported %s to safe position (%.2f, %.2f, %.2f)",
+  "command.bettertp.description": "Teleport to a safe position without getting stuck in blocks"
+}

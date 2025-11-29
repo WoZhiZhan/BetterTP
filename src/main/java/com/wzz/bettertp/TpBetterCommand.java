@@ -2,6 +2,7 @@ package com.wzz.bettertp;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,58 +24,59 @@ import java.util.Collections;
 public class TpBetterCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("tpbetter")
-            .requires(source -> source.hasPermission(2))
-            // /tpbetter <玩家>
-            .then(Commands.argument("target", EntityArgument.entity())
-                .executes(context -> teleportToEntity(
-                    context.getSource(),
-                    Collections.singleton(context.getSource().getEntityOrException()),
-                    EntityArgument.getEntity(context, "target")
-                ))
-            )
-            // /tpbetter <目标玩家> <被传送的玩家>
-            .then(Commands.argument("targets", EntityArgument.entities())
-                .then(Commands.argument("destination", EntityArgument.entity())
-                    .executes(context -> teleportToEntity(
-                        context.getSource(),
-                        EntityArgument.getEntities(context, "targets"),
-                        EntityArgument.getEntity(context, "destination")
-                    ))
-                )
-                // /tpbetter <被传送的玩家> <x> <y> <z>
-                .then(Commands.argument("location", Vec3Argument.vec3())
-                    .executes(context -> teleportToPos(
-                        context.getSource(),
-                        EntityArgument.getEntities(context, "targets"),
-                        Vec3Argument.getCoordinates(context, "location")
-                    ))
-                )
-            )
-            // /tpbetter <x> <y> <z>
-            .then(Commands.argument("destination", Vec3Argument.vec3())
-                .executes(context -> teleportToPos(
-                    context.getSource(),
-                    Collections.singleton(context.getSource().getEntityOrException()),
-                    Vec3Argument.getCoordinates(context, "destination")
-                ))
-            )
-        );
+        // 创建可重用的命令结构
+        ArgumentBuilder<CommandSourceStack, ?> commandStructure =
+                // /<命令> <玩家>
+                Commands.argument("target", EntityArgument.entity())
+                        .executes(context -> teleportToEntity(
+                                context.getSource(),
+                                Collections.singleton(context.getSource().getEntityOrException()),
+                                EntityArgument.getEntity(context, "target")
+                        ))
+                        // /<命令> <目标玩家> <被传送的玩家>
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("destination", EntityArgument.entity())
+                                        .executes(context -> teleportToEntity(
+                                                context.getSource(),
+                                                EntityArgument.getEntities(context, "targets"),
+                                                EntityArgument.getEntity(context, "destination")
+                                        ))
+                                )
+                                // /<命令> <被传送的玩家> <x> <y> <z>
+                                .then(Commands.argument("location", Vec3Argument.vec3())
+                                        .executes(context -> teleportToPos(
+                                                context.getSource(),
+                                                EntityArgument.getEntities(context, "targets"),
+                                                Vec3Argument.getCoordinates(context, "location")
+                                        ))
+                                )
+                        )
+                        // /<命令> <x> <y> <z>
+                        .then(Commands.argument("destination", Vec3Argument.vec3())
+                                .executes(context -> teleportToPos(
+                                        context.getSource(),
+                                        Collections.singleton(context.getSource().getEntityOrException()),
+                                        Vec3Argument.getCoordinates(context, "destination")
+                                ))
+                        );
+        dispatcher.register(Commands.literal("tpbetter").requires(source -> source.hasPermission(2)).then(commandStructure));
+        dispatcher.register(Commands.literal("btp").requires(source -> source.hasPermission(2)).then(commandStructure));
     }
 
     private static int teleportToEntity(CommandSourceStack source, Collection<? extends Entity> targets, Entity destination) throws CommandSyntaxException {
         ServerLevel level = destination.level() instanceof ServerLevel ? (ServerLevel) destination.level() : null;
         if (level == null) {
-            source.sendFailure(Component.literal("无法获取目标世界"));
+            source.sendFailure(Component.translatable("command.bettertp.fail.level"));
             return 0;
         }
 
         Vec3 targetPos = findSafePosition(level, destination.position());
-        
+
         for (Entity entity : targets) {
             if (entity instanceof ServerPlayer player) {
                 player.teleportTo(level, targetPos.x, targetPos.y, targetPos.z, player.getYRot(), player.getXRot());
-                source.sendSuccess(() -> Component.literal("已将 " + player.getName().getString() + " 传送到 " + destination.getName().getString() + " 的安全位置"), true);
+                source.sendSuccess(() -> Component.translatable("command.bettertp.success.entity",
+                        player.getName().getString(), destination.getName().getString()), true);
             }
         }
         return targets.size();
@@ -89,10 +91,8 @@ public class TpBetterCommand {
         for (Entity entity : targets) {
             if (entity instanceof ServerPlayer player) {
                 player.teleportTo(level, safePos.x, safePos.y, safePos.z, player.getYRot(), player.getXRot());
-                source.sendSuccess(() -> Component.literal(
-                    String.format("已将 %s 传送到安全位置 (%.2f, %.2f, %.2f)", 
-                    player.getName().getString(), safePos.x, safePos.y, safePos.z)
-                ), true);
+                source.sendSuccess(() -> Component.translatable("command.bettertp.success.position",
+                        player.getName().getString(), safePos.x, safePos.y, safePos.z), true);
             }
         }
         return targets.size();
